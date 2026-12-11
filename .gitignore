@@ -1,0 +1,31 @@
+# Environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+.DS_Store
+
+# Personal data: keep the folders, ignore their contents (anchored to the
+# project root so tests/fixtures/** is not affected)
+/Recordings/**
+!/Recordings/
+!/Recordings/Voice/
+!/Recordings/Voice/.gitkeep
+!/Recordings/VoiceTx/
+!/Recordings/VoiceTx/.gitkeep
+/QRZ_Logs/**
+!/QRZ_Logs/.gitkeep
+/results/
+
+# Local data and secrets
+config.toml
+history.db
+*.db
+.env
+.env.*
+*.key
+*.pem
+*.secret*
+secrets.*

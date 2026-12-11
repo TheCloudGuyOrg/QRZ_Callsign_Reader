@@ -1,0 +1,15 @@
+# Copy to config.toml and adjust. config.toml is ignored by git.
+# Relative paths resolve against the folder that holds this file.
+
+# Replace N0CALL with your own callsign. The first entry is your station call.
+own_calls = ["N0CALL"]
+radio_utc_offset_hours = -7      # required: radio clock is Mountain Standard Time
+match_window_seconds = 120
+recordings_dir = "Recordings/Voice"
+voicetx_dir = "Recordings/VoiceTx"
+logs_dir = "QRZ_Logs"
+# channel_list = "path/to/channel_list.csv"   # optional, your own Icom channel-list CSV
+# aws_profile = "default"
+aws_region = "us-east-1"
+transcribe_concurrency = 5
+qrz_keychain_service = "callsign-reader-qrz"

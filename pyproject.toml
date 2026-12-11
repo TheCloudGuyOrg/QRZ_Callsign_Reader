@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "callsign-reader"
+version = "0.1.0"
+description = "Find callsigns in recorded radio audio and log them to QRZ"
+requires-python = ">=3.10"
+
+[project.scripts]
+callsign-reader = "callsign_reader.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["callsign_reader*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

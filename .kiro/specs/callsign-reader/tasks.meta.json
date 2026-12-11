@@ -1,0 +1,590 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up the project": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016581751
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016588274
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016653583
+      }
+    ],
+    "2.1 Implement `config.py` (TOML load, validation, defaults: region `us-east-1`, concurrency 5, window 120 s) and `timeutil.py` (filename and log date parse/format, `to_utc`)": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016581833
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016663460
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016743867
+      }
+    ],
+    "3.1 Implement `scanner.py`: recursive `.wav` search for both the Voice and VoiceTx folders, copy-suffix duplicate detection by name and SHA-256, filename timestamp with mtime-minus-length fallback (marked estimated, needed for VoiceTx clips), WAV length, unsupported-format reporting, counts": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016581862
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016668464
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016744877
+      }
+    ],
+    "4.1 Implement `logparser.py`: layout A/B detection, row normalization to `LogRow` including direction (TX/RX from layout A, unknown for layout B), `clean_call`, identical-copy skipping, row and header error reporting": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016581892
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016674174
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016746218
+      }
+    ],
+    "4.4 Implement `matcher.py`: nearest row in window, 10-second ambiguity, no-match result, frequency and mode taken from the row": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016581930
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016804176
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016891852
+      }
+    ],
+    "4.6 Implement eligibility and VoiceTx association in `matcher.py`: `is_eligible` (same-frequency TX row within the window, unknown and RX rows ignored) and `associate_voicetx`, plus counts of excluded recordings and unassociated clips": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016581963
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016986967
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017082095
+      }
+    ],
+    "5. Checkpoint: pure ingest layer": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582030
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017093504
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017185865
+      }
+    ],
+    "6.1 Implement `callsign_parser.py`: NATO and number-word tables, run building, pattern match, order kept, all alternatives; no AWS imports": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582057
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016678469
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016746871
+      }
+    ],
+    "6.3 Implement `filtering.py`: `normalize_call`, Ignore_List (configured own calls, repeater call), optional channel-list lookup by frequency": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582083
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016809162
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016892849
+      }
+    ],
+    "6.6 Implement `ranking.py`: licensed above not found, all licensed shown, manual-entry flag when none": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582109
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016813513
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016893510
+      }
+    ],
+    "7.1 Implement `audio.py`: convert to mono 16-bit PCM": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582132
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016682412
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016747209
+      }
+    ],
+    "7.3 Implement `transcriber.py` behind the `Transcriber` protocol: streaming client with `en-US`, alternatives, optional custom vocabulary, bounded concurrency, per-clip error capture": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582155
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016819509
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016894847
+      }
+    ],
+    "7.4 Implement the pre-send summary: clip count, total minutes, estimated cost at $0.01 per minute, and a required confirmation": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582180
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016991004
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017083428
+      }
+    ],
+    "8.1 Check the free lookup source (callook.info, FCC data, or HamQTH) against its current documentation and terms, and record the choice in the design": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582202
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016902436
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016977331
+      }
+    ],
+    "8.2 Implement `lookup.py`: free-source lookup first, optional QRZ XML detail lookup, licensed / not found / unknown with reason": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582225
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016996644
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017084450
+      }
+    ],
+    "9.1 Implement `adif.py`: build and parse records, required-field check": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582248
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016756000
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016793970
+      }
+    ],
+    "9.3 Confirm QRZ logbook endpoint, request format, and terms of use against current QRZ documentation, and record findings in the design": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582272
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016907394
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016977791
+      }
+    ],
+    "9.4 Implement `qrz.py`: upload with key from `QRZ_API_KEY` or macOS Keychain service `callsign-reader-qrz`; error text surfaced; secret redaction on all output": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582295
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017003674
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017085013
+      }
+    ],
+    "9.6 Implement `history.py` (SQLite): store results, query by recording hash and by call, UTC time, frequency": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582318
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016822983
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016895214
+      }
+    ],
+    "10. Checkpoint: edges ready": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582342
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017097512
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017186487
+      }
+    ],
+    "11.1 Implement `review.py`: view with local and UTC time, frequency, mode, candidates with their source (log, transcript, voicetx), lookup details, exact ADIF; not-confirmed marking for excluded recordings; add / edit / skip / quit; highlights for estimated times and manual-entry flags; Dry_Run": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582367
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017104295
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017187558
+      }
+    ],
+    "11.4 Implement `cli.py`: wire scan (Voice and VoiceTx), log parse, match, eligibility gate, VoiceTx association, DV log candidates, transcribe-all, filter, lookup, review, upload, history, and the final counts (including excluded recordings and unassociated clips); add `--dry-run`, `--reprocess`, and `--include-unconfirmed`": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582391
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017207177
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017546117
+      }
+    ],
+    "12. Final checkpoint": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016582416
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017551784
+      },
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017594813
+      }
+    ],
+    "2. Config and time utilities": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016743928
+      }
+    ],
+    "3. Recording scanner": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016744907
+      }
+    ],
+    "6. Callsign extraction and filtering": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797016893537
+      }
+    ],
+    "4. Log parser and matcher": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017082145
+      }
+    ],
+    "7. Audio conversion and Transcribe client": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017083461
+      }
+    ],
+    "8. Lookup service": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017084491
+      }
+    ],
+    "9. ADIF, QRZ upload, and history": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017085044
+      }
+    ],
+    "11. Review loop and CLI": [
+      {
+        "executionId": "5598284a-43b2-4a6f-8f8e-472a5f6f8545",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797017546174
+      }
+    ],
+    "13.1 Add a results writer: after a non-dry run, write `results/callsigns_<timestamp>.csv` with recording name, UTC time, frequency, mode, chosen callsign, and outcome for every reviewed recording": [
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018056445
+      },
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018066435
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018268319
+      }
+    ],
+    "13.2 Add a `--cleanup` option: after the results file is written, list recordings (and their duplicate copies) with final outcomes (added, skipped by operator, excluded) and the log files when every recording is final, ask for confirmation, then delete only inside the configured folders; never in dry-run; keep the content hashes in history": [
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018056515
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018483089
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018714424
+      }
+    ],
+    "13.3 Remove every hard-coded callsign from the code: require non-empty `own_calls` in the Config, and derive the ignore list, the QRZ station callsign, the Keychain account name, and the user agent from the first own call": [
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018056543
+      },
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018071582
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018271844
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018473394
+      }
+    ],
+    "14.1 Scan the whole project (code, tests, fixtures, docs, SPEC.md, .kiro specs) for AWS account IDs, keys, profile names, and references to the owner's sites or hosting; remove or generalize them; blank latitude, longitude, and altitude in the test fixtures": [
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018056575
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018726944
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018845364
+      }
+    ],
+    "14.2 Update `.gitignore` to exclude the contents of `Recordings` and `QRZ_Logs`, `results`, `config.toml`, `history.db`, `.venv`, and secrets, with `.gitkeep` files keeping the empty folders; add a `run.sh` that runs the tool with the project venv": [
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018056603
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018857062
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018907461
+      }
+    ],
+    "14.3 Rewrite the README: AWS account and credential setup with the minimum permission for Transcribe streaming, QRZ logbook key in the Keychain, config setup, placing logs and recordings in the folders, running from Kiro's terminal or any terminal (dry-run first), the cleanup option, cost notes, and a privacy note about recordings and logs": [
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018056636
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018868524
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018907884
+      }
+    ],
+    "14.4 Final check: run the full test suite, run a dry run, and grep once more for personal data": [
+      {
+        "executionId": "945c5c10-89b8-4221-a4ae-207c077a56a7",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018056701
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018914831
+      },
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019288379
+      }
+    ],
+    "13. Results file, cleanup, and configurable callsign": [
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797018714459
+      }
+    ],
+    "14. Prepare the project for GitHub": [
+      {
+        "executionId": "04068993-871a-41c9-bb8c-d0b2678aad03",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019288423
+      }
+    ]
+  }
+}
