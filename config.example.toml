@@ -16,3 +16,6 @@ logs_dir = "QRZ_Logs"
 aws_region = "us-east-1"
 transcribe_concurrency = 5
 qrz_keychain_service = "callsign-reader-qrz"
+# Recordings on the same frequency that start no more than this many seconds
+# after the previous one are reviewed together as one contact session.
+session_gap_seconds = 300

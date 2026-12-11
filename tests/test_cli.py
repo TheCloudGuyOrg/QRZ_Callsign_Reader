@@ -134,7 +134,7 @@ def test_ambiguous_rows_that_agree_collapse_without_prompt(env):
     def boom(rec, rows):
         raise AssertionError("operator must not be asked")
 
-    code, text = env.run("--dry-run", "--no-transcribe", choose_row=boom)
+    code, text = env.run("--dry-run", "--no-transcribe", "--review-all", choose_row=boom)
     assert code == 0
     assert len(env.views) == 1
     assert "treated as one contact" in text
@@ -150,7 +150,7 @@ def test_ambiguous_rows_that_differ_ask_operator(env):
         seen.append(len(rows))
         return rows[1]
 
-    env.run("--dry-run", "--no-transcribe", choose_row=choose)
+    env.run("--dry-run", "--no-transcribe", "--review-all", choose_row=choose)
     assert seen == [2]
     assert env.views[0].freq_mhz == 146.94
 
@@ -166,7 +166,7 @@ def test_excluded_counted_not_transcribed_not_offered(env):
 def test_include_unconfirmed_lists_marked(env):
     env.log("a.csv", log_line("RX", "10/27/2026 12:00:05"))
     env.rec("20261027_120000")
-    env.run("--dry-run", "--include-unconfirmed")
+    env.run("--dry-run", "--include-unconfirmed", "--review-all")
     assert env.sent == []
     assert env.views[0].not_confirmed is True
 
@@ -180,7 +180,8 @@ def test_no_match_asks_for_freq_and_mode_when_listing_unconfirmed(env):
         asked.append(rec.path.name)
         return (146.52, "fm")
 
-    env.run("--dry-run", "--include-unconfirmed", ask_freq_mode=ask_fm)
+    env.run("--dry-run", "--include-unconfirmed", "--review-all",
+            ask_freq_mode=ask_fm)
     assert asked == ["20261027_120000B.wav"]
     assert env.views[0].mode == "FM" and env.views[0].not_confirmed
 
@@ -210,7 +211,8 @@ def test_no_transcribe_never_builds_transcriber(env):
     def boom(cfg):
         raise AssertionError("transcriber must not be built")
 
-    code, _ = env.run("--dry-run", "--no-transcribe", transcriber_factory=boom)
+    code, _ = env.run("--dry-run", "--no-transcribe", "--review-all",
+                       transcriber_factory=boom)
     assert code == 0 and len(env.views) == 1
 
 
@@ -239,10 +241,10 @@ def test_history_skips_added_unless_reprocess(env):
     h = file_hash(env.root / "rec" / "20261027_120000B.wav")
     with History(env.root / "history.db") as hist:
         hist.record("20261027_120000B.wav", h, "added", call="W1AW")
-    _, text = env.run("--dry-run", "--no-transcribe")
+    _, text = env.run("--dry-run", "--no-transcribe", "--review-all")
     assert env.views == []
     assert "Already added in an earlier run:        1" in text
-    env.run("--dry-run", "--no-transcribe", "--reprocess")
+    env.run("--dry-run", "--no-transcribe", "--review-all", "--reprocess")
     assert len(env.views) == 1
 
 
@@ -253,7 +255,8 @@ def test_dry_run_never_builds_uploader(env):
     def boom(cfg):
         raise AssertionError("key must not be fetched in dry run")
 
-    code, _ = env.run("--dry-run", "--no-transcribe", uploader_factory=boom)
+    code, _ = env.run("--dry-run", "--no-transcribe", "--review-all",
+                      uploader_factory=boom)
     assert code == 0
 
 
@@ -283,3 +286,76 @@ def test_end_of_input_quits_review_prompt(monkeypatch):
     monkeypatch.setattr("builtins.input", eof)
     assert cli.safe_input("[a]dd / [e]dit / [s]kip / [q]uit: ") == "q"
     assert cli.safe_input("Look up these callsigns? [y/N] ") == ""
+
+
+def _transcripts_files(env):
+    return sorted((env.root / "results").glob("transcripts_*.csv"))
+
+
+def _read_csv(path):
+    import csv
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.reader(f))
+
+
+def test_save_transcripts_writes_every_alternative_in_dry_run(env):
+    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"))
+    env.rec("20261027_120000")
+    t = [Transcript([("w one a w", 0.9), ("=bad", 0.4)])]
+    code, text = env.run("--dry-run", "--save-transcripts", transcripts=t)
+    assert code == 0
+    (path,) = _transcripts_files(env)
+    assert str(path) in text and "conversation text" in text
+    rows = _read_csv(path)
+    assert rows[0] == ["recording", "source", "alternative_index", "text",
+                       "confidence", "error"]
+    assert rows[1:] == [
+        ["20261027_120000B.wav", "voice", "0", "w one a w", "0.9", ""],
+        ["20261027_120000B.wav", "voice", "1", "'=bad", "0.4", ""],
+    ]
+
+
+def test_save_transcripts_empty_clip_row(env):
+    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"))
+    env.rec("20261027_120000")
+    env.run("--dry-run", "--save-transcripts", transcripts=[])
+    (path,) = _transcripts_files(env)
+    assert _read_csv(path)[1] == ["20261027_120000B.wav", "voice", "", "", "", ""]
+
+
+def test_save_transcripts_failed_clip_row_has_error(env):
+    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"))
+    env.rec("20261027_120000")
+
+    class Boom:
+        def transcribe(self, pcm, rate):
+            raise RuntimeError("nope")
+
+    env.run("--dry-run", "--save-transcripts",
+            transcriber_factory=lambda cfg: Boom())
+    (path,) = _transcripts_files(env)
+    row = _read_csv(path)[1]
+    assert row[:2] == ["20261027_120000B.wav", "voice"] and "nope" in row[5]
+
+
+def test_save_transcripts_marks_voicetx_source_and_never_overwrites(env):
+    import os, time
+    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"))
+    env.rec("20261027_120000")
+    near = env.root / "tx" / "near.wav"
+    wav(near)
+    base = time.mktime((2026, 10, 27, 12, 0, 2, 0, 0, -1)) + 2.0
+    os.utime(near, (base, base))
+    env.run("--dry-run", "--save-transcripts", transcripts=spoken("w one a w"))
+    env.run("--dry-run", "--save-transcripts", transcripts=spoken("w one a w"))
+    files = _transcripts_files(env)
+    assert len(files) == 2
+    assert {r[1] for r in _read_csv(files[0])[1:]} == {"voice", "voicetx"}
+
+
+def test_without_flag_no_transcripts_file(env):
+    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"))
+    env.rec("20261027_120000")
+    code, text = env.run("--dry-run", transcripts=spoken("w one a w"))
+    assert _transcripts_files(env) == []
+    assert "Transcripts file" not in text

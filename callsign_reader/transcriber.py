@@ -29,7 +29,18 @@ from callsign_reader.callsign_parser import Transcript
 DEFAULT_REGION = "us-east-1"
 LANGUAGE_CODE = "en-US"
 MEDIA_ENCODING = "pcm"
-CHUNK_BYTES = 16 * 1024  # service limit is 32 KB per audio event
+MAX_FRAME_BYTES = 32 * 1024  # service limit per audio event
+FRAME_SECONDS = 0.1  # docs recommend 50 to 200 ms per chunk for PCM
+
+
+def frame_bytes(rate: int) -> int:
+    """Bytes per audio event for mono 16-bit PCM: about 100 ms of audio.
+
+    Always even (whole samples), at least 2, and never above the 32 KB limit.
+    """
+    n = int(round(rate * 2 * FRAME_SECONDS))
+    n -= n % 2
+    return max(2, min(n, MAX_FRAME_BYTES))
 
 
 class Transcriber(Protocol):
@@ -139,9 +150,10 @@ class AwsStreamingTranscriber:
         transcripts: list[Transcript] = []
 
         async def send() -> None:
-            for i in range(0, len(pcm), CHUNK_BYTES):
+            size = frame_bytes(rate)
+            for i in range(0, len(pcm), size):
                 await stream.input_stream.send_audio_event(
-                    audio_chunk=pcm[i : i + CHUNK_BYTES]
+                    audio_chunk=pcm[i : i + size]
                 )
             await stream.input_stream.end_stream()
 

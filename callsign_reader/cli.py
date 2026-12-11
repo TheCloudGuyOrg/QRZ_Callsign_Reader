@@ -17,7 +17,7 @@ from typing import Callable, Optional, Sequence
 from . import presend
 from .audio import AudioError, to_mono_16bit
 from .callsign_parser import CALLSIGN_RE, Candidate, extract_candidates
-from .cleanup import build_plan, delete_paths, log_files
+from .cleanup import build_plan, delete_paths, is_final, log_files
 from .config import Config, ConfigError, load_config
 from .filtering import (
     apply_ignore, base_call, build_ignore_list, normalize_call,
@@ -32,9 +32,14 @@ from .matcher import (
 )
 from .qrz import QrzKeyError, UploadResult, get_api_key
 from .ranking import rank
-from .review import ConsolePrompter, ReviewView, default_call, run_review
-from .results import ResultRow, write_results
+from .review import (
+    ConsolePrompter, SessionRecording, SessionView, default_call, run_review,
+)
+from .results import (
+    NO_CALLSIGN, ResultRow, TranscriptRow, write_results, write_transcripts,
+)
 from .scanner import Recording, _copy_original, scan
+from .sessions import ContactSession, SessionItem, group_sessions
 from .timeutil import to_utc
 from .transcriber import transcribe_all
 
@@ -117,10 +122,12 @@ def _default_choose_row(ask: Ask, out: Callable[[str], None]) -> ChooseRow:
         for i, r in enumerate(rows, 1):
             out(f"  {i}. {r.time_local.strftime(TIME_FORMAT)} "
                 f"{r.frequency_mhz} MHz {r.mode} {r.direction}")
-        text = ask("Row number (blank skips this recording): ").strip()
+        text = ask("Row number (blank takes row 1, the nearest in time): ").strip()
+        if not text:
+            return rows[0]  # rows are sorted nearest first
         if text.isdigit() and 1 <= int(text) <= len(rows):
             return rows[int(text) - 1]
-        return None
+        return None  # anything else is declined, never guessed
     return choose
 
 
@@ -174,18 +181,30 @@ class RunReport:
     excluded: int = 0
     unresolved: int = 0
     unassociated_clips: int = 0
-    added: int = 0
+    sessions_found: int = 0
+    sessions_reviewed: int = 0
+    added: int = 0  # sessions
     skipped: int = 0
     flagged: int = 0
     failed: int = 0
+    no_callsign: int = 0  # sessions with no candidate, not prompted
+    not_reviewed: int = 0  # sessions left when review stopped
+    next_steps: list[str] = field(default_factory=list)
     transcribe_errors: list[str] = field(default_factory=list)
     results_path: Optional[Path] = None
+    transcripts_path: Optional[Path] = None
     cleanup_deleted: int = 0
 
     def lines(self) -> list[str]:
         base = self._counts()
         if self.results_path is not None:
             base.append(f"  Results file: {self.results_path}")
+        if self.transcripts_path is not None:
+            base.append(f"  Transcripts file: {self.transcripts_path} "
+                        "(contains conversation text)")
+        if self.next_steps:
+            base.append("Next steps")
+            base.extend(f"  {step}" for step in self.next_steps)
         return base
 
     def _counts(self) -> list[str]:
@@ -197,31 +216,15 @@ class RunReport:
             f"  Excluded (no operator transmission):    {self.excluded}",
             f"  Not resolved (match choice declined):   {self.unresolved}",
             f"  Unassociated VoiceTx clips:             {self.unassociated_clips}",
+            f"  Contact sessions found:                 {self.sessions_found}",
+            f"  Sessions reviewed:                      {self.sessions_reviewed}",
             f"  Added:                                  {self.added}",
             f"  Skipped:                                {self.skipped}",
             f"  Flagged:                                {self.flagged}",
             f"  Failed:                                 {self.failed}",
-        ]
-
-
-class _TrackingHistory:
-    """Wraps History and remembers what this run recorded, so the results
-    file and cleanup know each recording's outcome."""
-
-    def __init__(self, inner: History) -> None:
-        self._inner = inner
-        self.outcomes: dict[tuple[str, str], list[dict]] = {}
-
-    def record(self, recording, content_hash, status, **kwargs) -> None:
-        self._inner.record(recording, content_hash, status, **kwargs)
-        self.outcomes.setdefault((recording, content_hash), []).append(
-            {"status": status, **kwargs})
-
-    def __getattr__(self, name):
-        return getattr(self._inner, name)
-
-
-_FINAL_STATUSES = ("added", "skipped")
+            f"  Without a callsign:                     {self.no_callsign}",
+        ] + ([f"  Not reviewed:                           {self.not_reviewed}"]
+             if self.not_reviewed else [])
 
 
 class _NoUpload:
@@ -354,10 +357,30 @@ def _run_with_history(
     to_send = [(r.path, r.length_s) for r in needs_transcript] + \
               [(c.path, c.length_s) for c in clips_needed]
     transcripts: dict[Path, list] = {}
+    save_transcripts = getattr(args, "save_transcripts", False)
+    transcript_rows: list[TranscriptRow] = []
+    voice_paths = {r.path for r in needs_transcript}
+
+    def note_clip(p: Path, got: list, error: str = "") -> None:
+        source = "voice" if p in voice_paths else "voicetx"
+        if error:
+            transcript_rows.append(TranscriptRow(p.name, source, error=error))
+            return
+        count = 0
+        for t in got:
+            for i, (text, conf) in enumerate(t.alternatives):
+                transcript_rows.append(TranscriptRow(p.name, source, i, text, conf))
+                count += 1
+        if not count:
+            transcript_rows.append(TranscriptRow(p.name, source))
+
     if args.no_transcribe:
         out(f"Transcribe skipped (--no-transcribe): {len(to_send)} clips not sent.")
     elif to_send:
         summary = presend.summarize((p.name, n) for p, n in to_send)
+        if save_transcripts:
+            out("--save-transcripts: the transcripts contain conversation "
+                "text and will be saved under results/ (git-ignored).")
         if presend.confirm_send(summary, ask=ask):
             factory = transcriber_factory or _default_transcriber
             transcriber = factory(cfg)
@@ -367,6 +390,7 @@ def _run_with_history(
                     pcm, rate = to_mono_16bit(p)
                 except AudioError as exc:
                     out(f"Cannot read {p.name}: {exc}")
+                    note_clip(p, [], f"Cannot read audio: {exc}")
                     continue
                 items.append((str(p), pcm, rate))
                 names.append(p)
@@ -374,10 +398,15 @@ def _run_with_history(
             for p, r in zip(names, results):
                 if r.ok:
                     transcripts[p] = r.transcripts
+                    note_clip(p, r.transcripts)
                 else:
+                    note_clip(p, [], r.error.message)
                     msg = f"{p.name}: {r.error.message}"
                     report.transcribe_errors.append(msg)
                     out(f"Transcribe error for {msg}")
+            if save_transcripts:
+                report.transcripts_path = write_transcripts(
+                    transcript_rows, base_dir / RESULTS_DIR_NAME)
         else:
             out("Transcribe not confirmed: no audio sent.")
     for rec in needs_transcript:
@@ -417,31 +446,52 @@ def _run_with_history(
         else:
             out("Lookup not confirmed: candidates stay unknown.")
 
-    # 10. Rank and build the review views.
-    views: list[ReviewView] = []
-    view_paths: dict[tuple[str, str], list[Path]] = {}
-    for rec in offered:
-        view_paths.setdefault((rec.path.name, hashes[rec.path]), []).append(rec.path)
-        res = resolved[rec.path]
-        ranked = rank(filtered[rec.path], lookups)
-        local = res.time_local
-        views.append(ReviewView(
-            recording_name=rec.path.name,
-            content_hash=hashes[rec.path],
+    # 10. Group into contact sessions (one review per conversation, Req 18).
+    def items_for(recs: Sequence[Recording]) -> list[SessionItem]:
+        return [SessionItem(r.path, r.start_local, resolved[r.path].freq_mhz,
+                            resolved[r.path].mode, tuple(filtered[r.path]))
+                for r in recs]
+
+    rec_of = {r.path: r for r in offered}
+
+    def build_view(session: ContactSession, confirmed: bool) -> SessionView:
+        first = resolved[session.recordings[0].path]
+        ranked = rank(session.candidates, lookups)
+        local = first.time_local  # the first recording's matched log time
+        return SessionView(
+            recordings=tuple(
+                SessionRecording(i.path.name, hashes[i.path], i.start_local,
+                                 i.path)
+                for i in session.recordings),
             local_time=local,
             time_utc=to_utc(local, cfg.utc_offset),
-            freq_mhz=res.freq_mhz,
-            mode=res.mode,
+            freq_mhz=session.freq_mhz,
+            mode=session.mode,
             ranked=ranked,
             call=default_call(ranked),
-            estimated_time=rec.estimated and not res.rows,
+            estimated_time=rec_of[first.rec.path].estimated and not first.rows,
             needs_manual_entry=ranked.needs_manual_entry,
-            not_confirmed=rec.path not in eligible_paths,
-        ))
-    views.sort(key=lambda v: (v.time_utc, v.recording_name))
+            not_confirmed=not confirmed,
+        )
+
+    built: list[tuple[ContactSession, SessionView]] = []
+    for session in group_sessions(items_for(eligible), cfg.session_gap):
+        built.append((session, build_view(session, True)))
+    if args.include_unconfirmed:
+        for session in group_sessions(items_for(excluded), cfg.session_gap):
+            built.append((session, build_view(session, False)))
+    built.sort(key=lambda sv: (sv[1].time_utc, sv[1].name))
+    review_all = getattr(args, "review_all", False)
+    queue = [v for s, v in built if s.candidates or review_all]
+    no_callsign_views = [v for s, v in built
+                         if not s.candidates and not review_all]
+    report.sessions_found = len(built)
+    report.no_callsign = len(no_callsign_views)
+    out(f"{len(built)} contact sessions; {len(queue)} to review, "
+        f"{len(no_callsign_views)} with no callsign found.")
 
     # 11. Review. The QRZ key is read only when a real upload can happen.
-    if views and not args.dry_run:
+    if queue and not args.dry_run:
         try:
             uploader = (uploader_factory or _default_uploader)(cfg)
         except QrzKeyError as exc:
@@ -451,13 +501,20 @@ def _run_with_history(
         uploader = _NoUpload()
     prompter = prompter or ConsolePrompter(input_fn=ask, output_fn=out)
     station = cfg.own_calls[0]
-    tracker = _TrackingHistory(history)
-    counts = run_review(views, prompter, uploader, tracker, args.dry_run,
-                        station, out)
+    review = run_review(queue, prompter, uploader, history, args.dry_run,
+                        station, out, session_gap=cfg.session_gap)
+    counts = review.counts
+    report.sessions_reviewed = counts.reviewed
     report.added, report.skipped = counts.added, counts.skipped
     report.flagged, report.failed = counts.flagged, counts.failed
+    report.not_reviewed = review.unreviewed
+    unreviewed = review.unreviewed
+    if unreviewed:
+        out(f"Review stopped: {unreviewed} sessions left unreviewed. "
+            "Nothing was recorded for them.")
 
     cleanup_wanted = getattr(args, "cleanup", False)
+    final: set[Path] = set()
     if args.dry_run:
         if cleanup_wanted:
             out("--cleanup is ignored in a dry run: nothing is deleted.")
@@ -467,26 +524,18 @@ def _run_with_history(
             return to_utc(rec.start_local, cfg.utc_offset)
 
         result_rows: list[ResultRow] = []
-        final: set[Path] = {r.path for r in recordings if r not in todo}
-        unreviewed = 0
-        for v in views:
-            key = (v.recording_name, v.content_hash)
-            got = tracker.outcomes.get(key)
-            if not got:
-                unreviewed += 1
-                continue
-            last = got[-1]
-            result_rows.append(ResultRow(
-                v.recording_name, last.get("time_utc") or v.time_utc,
-                last.get("frequency_mhz", v.freq_mhz), last.get("mode") or v.mode,
-                last.get("call"), last["status"]))
-        for key, paths in view_paths.items():
-            got = tracker.outcomes.get(key, [])
-            n_views = sum(1 for v in views
-                          if (v.recording_name, v.content_hash) == key)
-            if len(got) >= n_views and all(
-                    g["status"] in _FINAL_STATUSES for g in got) and got:
-                final.update(paths)
+        final = {r.path for r in recordings if r not in todo}
+        for o in review.outcomes:  # one row per recording of the session
+            v = o.view
+            for r in v.recordings:
+                result_rows.append(ResultRow(
+                    r.name, v.time_utc, v.freq_mhz, v.mode, v.call, o.status))
+                if is_final(o.status) and r.path is not None:
+                    final.add(r.path)
+        for v in no_callsign_views:  # never final: kept so the audio can be re-checked
+            for r in v.recordings:
+                result_rows.append(ResultRow(
+                    r.name, v.time_utc, v.freq_mhz, v.mode, None, NO_CALLSIGN))
         unoffered_excluded = [] if args.include_unconfirmed else list(excluded)
         for rec in unoffered_excluded:
             res = resolved[rec.path]
@@ -504,6 +553,25 @@ def _run_with_history(
         report.results_path = write_results(
             result_rows, base_dir / RESULTS_DIR_NAME)
 
+    # Closing summary with next steps (Req 18.10).
+    if report.no_callsign:
+        heard = ("see the transcripts file for what was heard"
+                 if report.transcripts_path is not None else
+                 "run with --save-transcripts to see what was heard")
+        report.next_steps.append(
+            f"{report.no_callsign} sessions had no callsign; {heard}, or "
+            "--review-all to type calls in.")
+    if unreviewed:
+        report.next_steps.append(
+            f"{unreviewed} sessions were not reviewed; run again to continue.")
+    if args.dry_run:
+        report.next_steps.append(
+            "This was a dry run: nothing was sent to QRZ. Run without "
+            "--dry-run to add contacts.")
+    elif (not unreviewed and recordings and not cleanup_wanted
+            and all(r.path in final for r in recordings)):
+        report.next_steps.append(
+            "Everything is final: run with --cleanup to clear processed files.")
     for line in report.lines():
         out(line)
 
@@ -616,6 +684,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also list recordings with no operator TX, marked not confirmed")
     p.add_argument("--no-transcribe", action="store_true",
                    help="skip Amazon Transcribe entirely (log-only path)")
+    p.add_argument("--review-all", action="store_true",
+                   help="also show contact sessions with no callsign found, "
+                        "so a call can be typed in with e")
+    p.add_argument("--save-transcripts", action="store_true",
+                   help="write every transcript alternative to "
+                        "results/transcripts_<timestamp>.csv (contains "
+                        "conversation text; works in a dry run)")
     p.add_argument("--cleanup", action="store_true",
                    help="after the results file is written, offer to delete "
                         "processed recordings and logs (asks first; ignored "

@@ -11,6 +11,18 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
 
+# Outcomes after which a recording may be deleted. "no callsign found" is left
+# out on purpose: those recordings stay so the audio can be re-checked. They
+# become final only when the operator reviews the session (--review-all) and
+# skips or adds it.
+FINAL_OUTCOMES = frozenset({"added", "skipped", "excluded"})
+
+
+def is_final(outcome: str) -> bool:
+    """True when a recording with this outcome may be deleted by cleanup."""
+    return outcome in FINAL_OUTCOMES
+
+
 @dataclass
 class CleanupPlan:
     recordings: list[Path] = field(default_factory=list)  # final + their copies

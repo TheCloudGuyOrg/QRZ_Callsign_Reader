@@ -1,6 +1,6 @@
 from callsign_reader.callsign_parser import Candidate
 from callsign_reader.lookup_types import LookupResult
-from callsign_reader.ranking import rank
+from callsign_reader.ranking import conflicts, near_match, preselect, rank
 
 
 def lr(call, status):
@@ -37,3 +37,49 @@ def test_missing_lookup_is_unknown():
     r = rank([Candidate("W1AAA", "log", None)], {})
     assert r.ordered[0].lookup.status == "unknown"
     assert r.needs_manual_entry
+
+
+def ranked_of(**statuses):
+    cands = [Candidate(c, "transcript", None) for c in statuses]
+    return rank(cands, {c: lr(c, s) for c, s in statuses.items()})
+
+
+def test_near_match_rules():
+    assert near_match("KM4PE", "KM4PEH")  # contains
+    assert near_match("W1AAA", "W1AAA/P")  # equal after normalization
+    assert near_match("W1AAA", "W1AAB")  # substitution
+    assert near_match("W1AAA", "W1AA")  # deletion
+    assert near_match("K2BCD", "K2BXCD")  # insertion
+    assert not near_match("W1AAA", "W1ABB")  # distance 2
+    assert not near_match("KM4PE", "F0IG")
+
+
+def test_conflicts_pairs_stable_and_distinct():
+    assert conflicts(["KM4PE", "F0IG", "KM4PEH", "KM4PE"]) == [("KM4PE", "KM4PEH")]
+    assert conflicts(["W1AAA", "W1AAB", "W1AAC"]) == [
+        ("W1AAA", "W1AAB"), ("W1AAA", "W1AAC"), ("W1AAB", "W1AAC")]
+    assert conflicts([]) == []
+
+
+def test_two_licensed_near_matches_not_preselected():
+    r = ranked_of(KM4PE="licensed", KM4PEH="licensed")
+    assert preselect(r) is None
+    assert r.conflicts == [("KM4PE", "KM4PEH")]
+    assert r.preselected is None and not r.preselect_ok
+
+
+def test_licensed_with_unlicensed_near_match_not_preselected():
+    r = ranked_of(KM4PE="licensed", KM4PEH="not_found")
+    assert preselect(r) is None
+    assert r.conflicts == [("KM4PE", "KM4PEH")]
+
+
+def test_licensed_with_unrelated_unlicensed_is_preselected():
+    r = ranked_of(KM4PE="licensed", F0IG="not_found")
+    assert preselect(r) == "KM4PE"
+    assert r.preselected == "KM4PE" and r.preselect_ok and r.conflicts == []
+
+
+def test_preselect_none_without_licensed():
+    assert preselect(ranked_of(W1AAA="not_found")) is None
+    assert preselect(rank([], {})) is None

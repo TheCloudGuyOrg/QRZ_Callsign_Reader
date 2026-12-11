@@ -11,6 +11,7 @@ from typing import Any
 DEFAULT_REGION = "us-east-1"
 DEFAULT_CONCURRENCY = 5
 DEFAULT_WINDOW_SECONDS = 120
+DEFAULT_SESSION_GAP_SECONDS = 300
 DEFAULT_KEYCHAIN_SERVICE = "callsign-reader-qrz"
 DEFAULT_RECORDINGS_DIR = "Recordings/Voice"
 DEFAULT_VOICETX_DIR = "Recordings/VoiceTx"
@@ -39,6 +40,11 @@ class Config:
     aws_region: str = DEFAULT_REGION
     transcribe_concurrency: int = DEFAULT_CONCURRENCY
     qrz_keychain_service: str = DEFAULT_KEYCHAIN_SERVICE
+    session_gap_seconds: int = DEFAULT_SESSION_GAP_SECONDS
+
+    @property
+    def session_gap(self) -> timedelta:
+        return timedelta(seconds=self.session_gap_seconds)
 
     @property
     def utc_offset(self) -> timedelta:
@@ -119,6 +125,7 @@ def config_from_dict(data: dict[str, Any], base_dir: Path | None = None) -> Conf
         aws_region=_str(data, "aws_region", DEFAULT_REGION),
         transcribe_concurrency=_pos_int(data, "transcribe_concurrency", DEFAULT_CONCURRENCY),
         qrz_keychain_service=_str(data, "qrz_keychain_service", DEFAULT_KEYCHAIN_SERVICE),
+        session_gap_seconds=_pos_int(data, "session_gap_seconds", DEFAULT_SESSION_GAP_SECONDS),
     )
 
 
@@ -157,5 +164,6 @@ def dump_config(cfg: Config) -> str:
         f"aws_region = {_q(cfg.aws_region)}",
         f"transcribe_concurrency = {cfg.transcribe_concurrency}",
         f"qrz_keychain_service = {_q(cfg.qrz_keychain_service)}",
+        f"session_gap_seconds = {cfg.session_gap_seconds}",
     ]
     return "\n".join(lines) + "\n"

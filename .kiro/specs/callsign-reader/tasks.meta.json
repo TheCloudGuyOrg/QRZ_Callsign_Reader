@@ -609,6 +609,134 @@
         "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
         "timestamp": 1797019743095
       }
+    ],
+    "16.1 Send audio to Amazon Transcribe in short frames (about 100 ms each, computed from the sample rate) instead of 16 KB chunks, because the first live dry run failed 111 of 127 clips with \"Your stream is too big\"; retry only the clips that failed, and add a test that checks the frame size for 8 kHz and 16 kHz audio": [
+      {
+        "executionId": "a9e235b0-4b77-47be-9cde-03444bffdade",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019958530
+      },
+      {
+        "executionId": "a9e235b0-4b77-47be-9cde-03444bffdade",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019994214
+      }
+    ],
+    "16. Fix Transcribe streaming frame size": [
+      {
+        "executionId": "a9e235b0-4b77-47be-9cde-03444bffdade",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019994242
+      }
+    ],
+    "17.1 Add `sessions.py`: group eligible recordings on the same frequency into contact sessions using `session_gap_seconds` (add to Config with default 300), merge their candidates, and keep the first recording's start time; add the Contact_Session type": [
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020967066
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020976421
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797021154067
+      }
+    ],
+    "17.2 Extend `ranking.py`: near-match detection between candidates (equal, one contains the other, or one character apart), a conflict list per session, and pre-selection only when exactly one licensed candidate has no near match": [
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020967098
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020982985
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797021154745
+      }
+    ],
+    "17.3 Rework `review.py` and `cli.py` to review per session with numbered candidates, conflict warnings, no-candidate sessions counted and written to the results file as \"no callsign found\" (shown with `--review-all`), blank match-choice answer taking the nearest row, a clean stop with a count when input ends, and a closing summary with next steps": [
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020967123
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797021178634
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797021510807
+      }
+    ],
+    "17.4 Add `--save-transcripts` writing `results/transcripts_<timestamp>.csv` with recording, text, and confidence for every transcript": [
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020967152
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797021515650
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797021728833
+      }
+    ],
+    "17.5 Update the README (options, how a review works, what the results file holds) and add tests for sessions, near-match pre-selection, no-candidate counting, and the end-of-input stop": [
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020967177
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797021734992
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797022118091
+      }
+    ],
+    "17.6 Final check: full test suite, then a dry run on the real folders with blank answers only, and confirm the number of sessions shown, that KM4PE and KM4PEH raise a conflict warning, and that nothing is pre-selected for it": [
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797020967201
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797022125366
+      },
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797022252751
+      }
+    ],
+    "17. Review by contact session, usable without scripted answers": [
+      {
+        "executionId": "986ab3c6-5893-4a8d-a197-4dc92c69dafb",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797022252780
+      }
     ]
   }
 }

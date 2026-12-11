@@ -50,3 +50,22 @@ def test_formula_injection_neutralized_and_none_blank(tmp_path):
     assert row[0] == "'=cmd()"
     assert row[4] == "'@x"
     assert row[1] == row[2] == row[3] == ""
+
+
+def test_write_transcripts_rows_suffix_and_neutralization(tmp_path):
+    from callsign_reader.results import (
+        TRANSCRIPT_HEADER, TranscriptRow, write_transcripts)
+    rows = [
+        TranscriptRow("a.wav", "voice", 0, "=SUM(1)", 0.5),
+        TranscriptRow("b.wav", "voicetx"),
+        TranscriptRow("@c.wav", "voice", error="boom"),
+    ]
+    p1 = write_transcripts(rows, tmp_path / "results", now=NOW)
+    p2 = write_transcripts(rows, tmp_path / "results", now=NOW)
+    assert p1.name == "transcripts_20250304_050607.csv"
+    assert p2.name == "transcripts_20250304_050607_1.csv"
+    got = _read(p1)
+    assert got[0] == TRANSCRIPT_HEADER
+    assert got[1] == ["a.wav", "voice", "0", "'=SUM(1)", "0.5", ""]
+    assert got[2] == ["b.wav", "voicetx", "", "", "", ""]
+    assert got[3] == ["'@c.wav", "voice", "", "", "", "boom"]

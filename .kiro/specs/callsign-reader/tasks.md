@@ -175,6 +175,24 @@ Python 3 command-line tool, built bottom-up: pure modules first (with property t
   - [x] 15.1 Review the code for platform assumptions (paths, file times, keyring backends, line endings, config path strings), fix any real problems, add a Windows launcher `run.bat` next to `run.sh`, and make the README give setup, QRZ key, and run instructions for macOS, Linux, and Windows
     - _Requirements: 17.3, 17.7, 17.8_
 
+- [x] 16. Fix Transcribe streaming frame size
+  - [x] 16.1 Send audio to Amazon Transcribe in short frames (about 100 ms each, computed from the sample rate) instead of 16 KB chunks, because the first live dry run failed 111 of 127 clips with "Your stream is too big"; retry only the clips that failed, and add a test that checks the frame size for 8 kHz and 16 kHz audio
+    - _Requirements: 6.1, 6.6_
+
+- [x] 17. Review by contact session, usable without scripted answers
+  - [x] 17.1 Add `sessions.py`: group eligible recordings on the same frequency into contact sessions using `session_gap_seconds` (add to Config with default 300), merge their candidates, and keep the first recording's start time; add the Contact_Session type
+    - _Requirements: 18.1, 18.3_
+  - [x] 17.2 Extend `ranking.py`: near-match detection between candidates (equal, one contains the other, or one character apart), a conflict list per session, and pre-selection only when exactly one licensed candidate has no near match
+    - _Requirements: 18.6, 18.7_
+  - [x] 17.3 Rework `review.py` and `cli.py` to review per session with numbered candidates, conflict warnings, no-candidate sessions counted and written to the results file as "no callsign found" (shown with `--review-all`), blank match-choice answer taking the nearest row, a clean stop with a count when input ends, and a closing summary with next steps
+    - _Requirements: 18.2, 18.3, 18.4, 18.5, 18.8, 18.10, 18.11_
+  - [x] 17.4 Add `--save-transcripts` writing `results/transcripts_<timestamp>.csv` with recording, text, and confidence for every transcript
+    - _Requirements: 18.9_
+  - [x] 17.5 Update the README (options, how a review works, what the results file holds) and add tests for sessions, near-match pre-selection, no-candidate counting, and the end-of-input stop
+    - _Requirements: 18.1, 18.4, 18.6, 18.7, 18.11_
+  - [x] 17.6 Final check: full test suite, then a dry run on the real folders with blank answers only, and confirm the number of sessions shown, that KM4PE and KM4PEH raise a conflict warning, and that nothing is pre-selected for it
+    - _Requirements: 18.2, 18.6, 18.7_
+
 ## Notes
 
 - Integration tests (real Transcribe, real QRZ) run only when the user asks and always start in dry-run.
@@ -199,7 +217,13 @@ Python 3 command-line tool, built bottom-up: pure modules first (with property t
   { "id": 11, "tasks": ["14.1"] },
   { "id": 12, "tasks": ["14.2", "14.3"] },
   { "id": 13, "tasks": ["14.4"] },
-  { "id": 14, "tasks": ["15.1"] }
+  { "id": 14, "tasks": ["15.1"] },
+  { "id": 15, "tasks": ["16.1"] },
+  { "id": 16, "tasks": ["17.1", "17.2"] },
+  { "id": 17, "tasks": ["17.3"] },
+  { "id": 18, "tasks": ["17.4"] },
+  { "id": 19, "tasks": ["17.5"] },
+  { "id": 20, "tasks": ["17.6"] }
 ]
 }
 ```

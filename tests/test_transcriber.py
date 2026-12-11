@@ -8,7 +8,9 @@ import pytest
 
 from callsign_reader.callsign_parser import Transcript
 from callsign_reader.transcriber import (
+    MAX_FRAME_BYTES,
     AwsStreamingTranscriber,
+    frame_bytes,
     transcribe_all,
 )
 
@@ -139,3 +141,26 @@ def test_aws_transcriber_defaults():
     client = FakeClient([])
     AwsStreamingTranscriber(client=client).transcribe(b"\x00\x00", 8000)
     assert "vocabulary_name" not in client.kwargs
+
+
+# --- Frame size (task 16.1) --------------------------------------------------
+
+
+def test_frame_bytes_values():
+    assert frame_bytes(8000) == 1600  # 100 ms
+    assert frame_bytes(16000) == 3200
+
+
+@pytest.mark.parametrize("rate", [1, 7, 8000, 11025, 16000, 44100, 48000, 10_000_000])
+def test_frame_bytes_even_and_bounded(rate):
+    n = frame_bytes(rate)
+    assert n % 2 == 0 and 2 <= n <= MAX_FRAME_BYTES
+
+
+def test_streaming_loop_sends_frames_with_remainder():
+    client = FakeClient([])
+    pcm = b"\x01\x02" * 2000 + b"\x03\x04" * 100  # 4200 bytes at 8 kHz
+    AwsStreamingTranscriber(client=client).transcribe(pcm, 8000)
+    chunks = client.input.chunks
+    assert [len(c) for c in chunks] == [1600, 1600, 1000]
+    assert b"".join(chunks) == pcm and client.input.ended

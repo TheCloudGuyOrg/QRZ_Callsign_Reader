@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import TracebackType
 
@@ -13,6 +13,7 @@ from callsign_reader.filtering import normalize_call
 STATUSES = ("added", "skipped", "flagged", "failed")
 
 _FREQ_TOLERANCE_MHZ = 1e-6
+_NEAR_FREQ_TOLERANCE_MHZ = 0.001 + 1e-9  # 1 kHz
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS history (
@@ -152,6 +153,28 @@ class History:
             r[0] is not None and abs(r[0] - frequency_mhz) <= _FREQ_TOLERANCE_MHZ
             for r in rows
         )
+
+    def contact_logged_near(
+        self, call: str, time_utc: datetime, frequency_mhz: float,
+        within: timedelta,
+    ) -> bool:
+        """True if an added row has the same normalized call on the same
+        frequency (within 1 kHz) and a UTC time no more than ``within`` from
+        ``time_utc``. Catches one conversation logged from another recording."""
+        rows = self._conn.execute(
+            "SELECT time_utc, frequency_mhz FROM history"
+            " WHERE status = 'added' AND call = ?",
+            (_normalize_call(call),),
+        ).fetchall()
+        target = _to_utc(time_utc)
+        for stamp, freq in rows:
+            if stamp is None or freq is None:
+                continue
+            if abs(freq - frequency_mhz) > _NEAR_FREQ_TOLERANCE_MHZ:
+                continue
+            if abs(_to_utc(datetime.fromisoformat(stamp)) - target) <= within:
+                return True
+        return False
 
     def counts(self) -> dict[str, int]:
         """Row count per status; every status is present."""

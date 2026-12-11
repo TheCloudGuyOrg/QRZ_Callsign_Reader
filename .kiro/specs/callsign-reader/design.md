@@ -271,6 +271,17 @@ Checked against the QRZ Logbook API Developer Guide (https://www.qrz.com/docs/lo
 - Run `STATUS` once before a batch to confirm the key and read `START_DATE`/`END_DATE`. Do this only when the operator is ready to upload, never in tests.
 - Store `LOGID` from each successful insert in history.
 
+### Contact Sessions and Review Without Scripted Answers
+
+The first live run showed that one prompt per recording is unusable by hand: 212 prompts for 29 real TX sessions, and a pre-selected call that was a clipped version of the true one (KM4PE for KM4PEH). The tool now works in sessions (Req 18).
+
+- `sessions.py` (pure) groups eligible recordings on the same frequency into a `ContactSession` when the gap between consecutive start times is at most `session_gap_seconds` (Config, default 300). A session holds its recordings, the merged ranked candidates, and the start time of its first recording.
+- `ranking.py` gains a near-match test (equal, one contains the other, or edit distance 1) and a conflict list. A candidate is pre-selected only when exactly one is licensed and none conflicts with it.
+- `review.py` shows one view per session with numbered candidates. Choices: a number, `e` to type a call, `s` to skip, `q` to quit. Sessions without candidates are counted and written to the results file as "no callsign found", and shown only with `--review-all`.
+- A blank answer to a match-choice prompt takes the nearest row.
+- `--save-transcripts` writes `results/transcripts_<timestamp>.csv` (opt-in, because transcripts hold conversation text; the folder is git-ignored).
+- The run summary ends with what to do next, and end of input stops cleanly with a count of unreviewed sessions.
+
 ### Working Folders, Results, and Cleanup
 
 The operator drops files into `Recordings/Voice`, `Recordings/VoiceTx`, and `QRZ_Logs`, runs the tool, and optionally uses `--cleanup`. Before any deletion the tool writes `results/callsigns_<timestamp>.csv` so the extracted callsigns survive. Cleanup deletes only files with a final outcome (added, skipped by the operator, or excluded for no operator transmission), plus their duplicate copies, and deletes log files only when every recording in the run is final. It lists the files, asks for confirmation, never runs in a dry run, and never touches paths outside the configured folders. History keeps the content hashes, so a file copied back is recognised as already handled (Req 16).

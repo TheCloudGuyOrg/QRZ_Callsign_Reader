@@ -22,8 +22,8 @@ class Fake:
         self.seen = []
 
     def choose(self, view):
-        self.seen.append(view.recording_name)
-        return Decision(self.actions.get(view.recording_name[:15], "skip"),
+        self.seen.append(view.name)
+        return Decision(self.actions.get(view.name[:15], "skip"),
                         call="W1AW" if self.actions else None)
 
     def confirm(self, message):
@@ -43,8 +43,10 @@ def run(env, *flags, actions=None, **edges):
 
 
 def two_recordings(env):
-    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"),
-            log_line("TX", "10/27/2026 13:00:05"))
+    """Two DV contacts an hour apart: two sessions, each with a log callsign."""
+    env.log("a.csv",
+            log_line("TX", "10/27/2026 12:00:05", "145.600000", "DV", rx="N0XYZ"),
+            log_line("TX", "10/27/2026 13:00:05", "145.600000", "DV", rx="N0ABC"))
     env.rec(R1)
     env.rec(R2, fill=1)
 
@@ -62,7 +64,7 @@ def test_results_file_written_with_one_row_per_reviewed_recording(env):
     lines = path.read_text().splitlines()
     assert lines[0].startswith("recording,time_utc,frequency_mhz,mode,callsign,outcome")
     assert len(lines) == 3
-    assert "146.52" in lines[1] and lines[1].endswith(",skipped")
+    assert "145.6" in lines[1] and lines[1].endswith(",skipped")
     assert "2026-10-27T19:00:05Z" in lines[1]
 
 
@@ -84,7 +86,8 @@ def test_cleanup_deletes_final_recordings_logs_and_keeps_hash(env):
     env.log("a.csv",
             log_line("TX", "10/27/2026 12:00:05", "145.600000", "DV",
                      rx="N0XYZ"),
-            log_line("TX", "10/27/2026 13:00:05"))
+            log_line("TX", "10/27/2026 13:00:05", "145.600000", "DV",
+                     rx="N0ABC"))
     env.rec(R1)
     env.rec(R2, fill=1)
     shutil.copy(env.root / "rec" / f"{R1}B.wav", env.root / "rec" / f"{R1}B 2.wav")
@@ -106,12 +109,14 @@ def test_cleanup_keeps_flagged_recording_and_logs_and_clips(env):
     two_recordings(env)
     wav(env.root / "tx" / "clip.wav")
     env.answers["Delete these"] = "y"
-    # "add" with no ADIF-able view is not guaranteed; a view with call None flags.
+    # FM sessions have no candidate: --review-all shows them. Adding R1 with
+    # no call selected is blocked by the missing CALL field and flagged.
+    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"),
+            log_line("TX", "10/27/2026 13:00:05"))
     prompter = Fake({R1: "add", R2: "skip"})
     prompter.choose = lambda view: (
-        Decision("add") if view.recording_name.startswith(R1)
-        else Decision("skip"))
-    code, text = run(env, "--cleanup", prompter=prompter)
+        Decision("add") if view.name.startswith(R1) else Decision("skip"))
+    code, text = run(env, "--cleanup", "--review-all", prompter=prompter)
     assert code == 0
     assert not exists(env, f"rec/{R2}B.wav")          # skipped: final
     assert exists(env, f"rec/{R1}B.wav")              # flagged: kept
@@ -202,3 +207,47 @@ def test_build_plan_clips_and_logs_only_when_all_final(tmp_path):
     assert len(full.clips) == 1 and len(full.logs) == 1
     empty = build_plan(final=set(), **{**kwargs, "recordings": []})
     assert empty.logs == [] and not empty.all_final
+
+
+# ------------------------------------------- sessions without a callsign
+
+def fm_recordings(env):
+    env.log("a.csv", log_line("TX", "10/27/2026 12:00:05"),
+            log_line("TX", "10/27/2026 13:00:05"))
+    env.rec(R1)
+    env.rec(R2, fill=1)
+
+
+def results_text(env):
+    (path,) = list((env.root / "results").glob("callsigns_*.csv"))
+    return path.read_text()
+
+
+def test_no_callsign_sessions_are_kept_and_block_log_cleanup(env):
+    fm_recordings(env)
+    env.answers["Delete these"] = "y"
+    prompter = Fake({})
+    code, text = run(env, "--cleanup", prompter=prompter)
+    assert prompter.seen == []                       # never prompted
+    assert "Nothing to delete." in text
+    assert exists(env, f"rec/{R1}B.wav") and exists(env, f"rec/{R2}B.wav")
+    assert exists(env, "logs/a.csv")
+    assert results_text(env).count("no callsign found") == 2
+    assert "Everything is final" not in text
+
+
+def test_no_callsign_session_skipped_with_review_all_becomes_final(env):
+    fm_recordings(env)
+    env.answers["Delete these"] = "y"
+    code, text = run(env, "--cleanup", "--review-all")
+    assert "Deleted 3 files." in text               # 2 recordings + 1 log
+    assert not exists(env, f"rec/{R1}B.wav") and not exists(env, "logs/a.csv")
+    assert results_text(env).count(",skipped") == 2
+
+
+def test_hint_to_clean_up_when_everything_is_final(env):
+    two_recordings(env)
+    code, text = run(env, actions={R1: "add", R2: "skip"})
+    assert "run with --cleanup to clear processed files" in text
+    code, text = run(env, "--dry-run")
+    assert "clear processed files" not in text

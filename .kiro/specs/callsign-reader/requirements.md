@@ -33,6 +33,7 @@ Sample data observed in the workspace:
 - **Ignore_List**: The set of callsigns to drop from results: the operator's own callsigns and the repeater callsign for the matched Log_Row.
 - **Lookup_Service**: The component that checks a Candidate against a callsign database and returns license status, name, location, and email where published.
 - **Review_Session**: The interactive step where the operator sees each result and chooses to add, edit, skip, or reject it.
+- **Contact_Session**: A group of Eligible_Recordings on one frequency whose start times are close together, treated as one contact.
 - **ADIF_Record**: The QSO record in ADIF format that would be sent to QRZ.
 - **QRZ_Client**: The component that uploads an ADIF_Record to the QRZ logbook.
 - **Config**: The settings file and environment variables that hold own callsigns, time zone offset, paths, and region.
@@ -265,3 +266,21 @@ Sample data observed in the workspace:
 6. THE test fixtures SHALL contain no latitude, longitude, or altitude values.
 7. THE README SHALL explain how to create an AWS account and credentials with permission to use Amazon Transcribe streaming, how to store the QRZ logbook key, how to place logs and recordings in the folders, and how to run the tool from Kiro or a terminal.
 8. THE README SHALL give setup, QRZ key storage, and run instructions for macOS, Linux, and Windows, and THE project SHALL provide a launcher script for each of these systems.
+
+### Requirement 18: Review that works without scripted answers
+
+**User Story:** As an operator running the tool by hand, I want one short review per contact instead of one prompt per recording, so that I can finish a run without scripting answers or reading hundreds of prompts.
+
+#### Acceptance Criteria
+
+1. THE CallSign_Reader SHALL group Eligible_Recordings on the same frequency whose start times are no more than the configured session gap apart (default 300 seconds) into one Contact_Session.
+2. WHEN a Contact_Session has at least one Candidate, THE Review_Session SHALL show one review for the session, listing every Candidate from all its Recordings with its source, confidence, and lookup status, and SHALL let the operator choose a Candidate by number.
+3. THE CallSign_Reader SHALL build one ADIF_Record per Contact_Session, using the start time of the session's first Recording, so one contact is not logged twice.
+4. WHEN a Contact_Session has no Candidate, THE CallSign_Reader SHALL not prompt for it by default, SHALL count it, and SHALL write it to the results file with the outcome "no callsign found".
+5. WHERE the operator uses the review-all option, THE Review_Session SHALL also show Contact_Sessions with no Candidate so a callsign can be typed in.
+6. WHEN two Candidates in one Contact_Session are within one character of each other or one contains the other, THE Review_Session SHALL show a warning naming both and SHALL not pre-select either.
+7. THE Review_Session SHALL pre-select a Candidate only when exactly one licensed Candidate remains and no other Candidate in the session is a near match of it.
+8. WHEN the operator answers a match choice prompt with a blank line, THE CallSign_Reader SHALL use the log row nearest in time.
+9. WHERE the operator uses the save-transcripts option, THE CallSign_Reader SHALL write the text and confidence of every transcript to `results/transcripts_<timestamp>.csv`.
+10. WHEN the run ends, THE CallSign_Reader SHALL print the number of Contact_Sessions reviewed, added, skipped, and without a callsign, and SHALL say what the operator can do next.
+11. IF input ends before the review is finished, THEN THE CallSign_Reader SHALL stop cleanly, record nothing as added for the unreviewed sessions, and say how many were left.

@@ -57,6 +57,8 @@ Two settings are required:
 
 `config.toml` is ignored by git and holds no secrets. The other settings have defaults and are described in `config.example.toml`.
 
+One of those settings is `session_gap_seconds` (default `300`). Recordings on the same frequency that start no more than this many seconds apart are reviewed together as one contact session. Raise it if one conversation is split into several sessions. Lower it if separate contacts are merged.
+
 Paths in `config.toml` are relative to the folder that holds it. For an absolute path on Windows, use forward slashes, for example `recordings_dir = "C:/radio/Recordings/Voice"`, or a single-quoted string such as `'C:\radio\Recordings\Voice'`. A backslash inside double quotes is an escape character and makes the file invalid.
 
 ## AWS Setup
@@ -169,11 +171,68 @@ Run in three steps. On Windows, use `.\run.bat` in place of `./run.sh`:
 
 1. The first run checks that your files and settings load. It sends nothing to AWS or QRZ.
 2. The second run adds the Transcribe step and the callsign lookups, still without uploading to QRZ.
-3. The third run is the real one. You review each recording and choose `add`, `edit`, `skip`, or `quit`.
+3. The third run is the real one. You review each contact session and choose a callsign, then `add`, `edit`, `skip`, or `quit`.
 
 The launchers use the project's `.venv` and `config.toml`, and stop with a message if either is missing. If `./run.sh` reports permission denied, run `chmod +x run.sh` once.
 
 The tool asks before it sends audio to Amazon Transcribe, and again before it looks up callsigns on callook.info.
+
+### How A Run Proceeds
+Each run goes through the same steps in order:
+1. Scan. The tool reads the WAV files in `Recordings/Voice` and `Recordings/VoiceTx`, and the CSV logs in `QRZ_Logs`.
+2. Log match. Each recording is matched to the log rows near its time. If nearby rows differ in frequency or mode, you see a numbered list of rows. Type a number to pick one. A blank answer takes row 1, the row nearest in time. Any other answer declines the recording, and it is written to the results file as "unresolved".
+3. Eligibility. Only recordings near a TX row in the log go on. The rest are "excluded" (use `--include-unconfirmed` to see them, marked "not confirmed").
+4. Confirmation before audio goes to AWS. The tool shows the number of clips, the total minutes, and the estimated cost, then asks `[y/N]`. Answer `n` and no audio leaves your computer.
+5. Lookups confirmation. The tool says how many callsigns it would check on callook.info (only the callsigns are sent) and asks `[y/N]`. If you decline, candidates stay "unknown".
+6. Review by contact session. Recordings on the same frequency that start within `session_gap_seconds` of each other (default 300) are one contact session, because one conversation often makes several recordings. You review each session once. One QRZ entry is made per session, using the start time of its first recording, so a contact is not logged twice.
+
+The tool tells you how many sessions it found, how many are up for review, and how many have no callsign.
+
+### What A Review Screen Looks Like
+```
+============================================================
+Contact session: 3 recordings
+Local time: 2026-10-27 12:00:05
+UTC time:   2026-10-27 19:00:05
+Frequency:  146.52 MHz
+Mode:       FM
+Recordings:
+  20261027_120000B.wav  2026-10-27 12:00:00
+  20261027_120018B.wav  2026-10-27 12:00:18
+  20261027_120140B.wav  2026-10-27 12:01:40
+Candidates:
+  1. N0CALL  source: transcript conf 0.90
+      licensed: Name, City ST
+  2. N0CALLA  source: transcript conf 0.85
+      licensed: Name, City ST
+** WARNING: N0CALL and N0CALLA look alike: check which is right **
+Selected call: (none) - choose a number
+ADIF: cannot build (missing field CALL)
+Number = pick call / [a]dd / [e]dit / [s]kip / [q]uit:
+```
+The candidates come from all the recordings in the session. Each shows its source (log, transcript, or VoiceTx), the Transcribe confidence, and the callook.info result. A `*` marks the selected call.
+
+Your choices at the prompt:
+- A number: pick that candidate. The screen is shown again with it selected.
+- `a`: add the selected call to your QRZ logbook. It is refused until a call is selected.
+- `e`: edit. You are asked for the callsign, frequency, mode, and UTC time. A blank answer keeps the current value. Use this to type in a call the tool did not find.
+- `s`: skip this session. Nothing is sent.
+- `q`: quit. Sessions you have not reviewed are left alone.
+
+### Why Nothing Is Pre-Selected When Two Calls Look Alike
+The tool pre-selects a candidate only when exactly one candidate is licensed and no other candidate in the session looks like it. Two candidates look alike when they are one character apart or one contains the other. For example, `KM4PE` and `KM4PEH` look alike, and so do `N0CALL` and `N0CALLA`. Radio audio often drops or adds a letter, and both calls may belong to real people, so the tool cannot tell which is right. It shows the warning and leaves the choice to you. Type a number to pick one, because `a` is refused until you do. Check the audio if you are unsure.
+
+### Sessions With No Callsign
+- A session with no candidate is not prompted for. The tool counts it and writes its recordings to the results file with the outcome "no callsign found".
+- `--save-transcripts` writes `results/transcripts_<timestamp>.csv` with the text and confidence of every transcript, so you can see what Transcribe heard. The file holds conversation text, so keep it private. It is git-ignored with the rest of `results`.
+- `--review-all` also shows these sessions, with `(none)` under Candidates. Press `e` and type the call in by hand.
+- `--cleanup` keeps the recordings of "no callsign found" sessions so you can check them later.
+
+### Stopping Early
+If you press `q`, or input ends (for example Ctrl-D or a closed pipe), the tool stops cleanly. It says how many sessions were left unreviewed. Nothing unreviewed is logged to QRZ or recorded as done, so the next run offers those sessions again. `--cleanup` is skipped after an early stop.
+
+### The Closing Summary
+At the end the tool prints a run report: sessions found, reviewed, added, skipped, flagged, failed, and without a callsign. A "Next steps" list follows. It points you to `--save-transcripts` or `--review-all` when sessions had no callsign, and suggests `--cleanup` when everything is final.
 
 ### Options
 
@@ -182,11 +241,19 @@ The tool asks before it sends audio to Amazon Transcribe, and again before it lo
 - `--reprocess`: include recordings that an earlier run already added.
 - `--include-unconfirmed`: also list recordings with no TX row in the log, marked "not confirmed".
 - `--no-transcribe`: skip Amazon Transcribe. Only contacts with a callsign in the log are found, and no audio leaves your computer.
+- `--review-all`: also show contact sessions with no callsign found, so you can type a call in with `e`.
+- `--save-transcripts`: write `results/transcripts_<timestamp>.csv` with the text and confidence of every transcript. The file contains conversation text.
 - `--cleanup`: after the results file is written, offer to delete processed files (see below).
 
 ### Results File
 
-After a real run, the tool writes `results/callsigns_<timestamp>.csv`. It has one row for every reviewed recording, with the recording name, UTC time, frequency, mode, chosen callsign, and outcome.
+After a real run, the tool writes `results/callsigns_<timestamp>.csv`. It has one row for every recording, with the recording name, UTC time, frequency, mode, chosen callsign, and outcome. Every recording in a session gets the session's outcome. The outcomes are:
+- `added`: sent to your QRZ logbook.
+- `skipped`: you chose `s`, or the contact was not sent (for example, a duplicate you declined to upload again).
+- `no callsign found`: the session had no candidate and was not prompted for.
+- `failed`: the upload to QRZ did not succeed. The contact is left unlogged.
+- `excluded`: no TX row in the log, so the recording was not offered.
+- `unresolved`: you declined the log-row choice for the recording.
 
 ### Cleanup
 
@@ -199,7 +266,7 @@ It deletes:
 
 It keeps:
 
-- Recordings that are not final.
+- Recordings that are not final, including the recordings of "no callsign found" sessions, so you can check the audio later.
 - Anything outside the configured recording and log folders.
 - The content hash of each deleted recording, stored in `history.db`, so the same recording is not offered again.
 

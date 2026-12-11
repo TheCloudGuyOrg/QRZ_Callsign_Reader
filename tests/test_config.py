@@ -18,6 +18,8 @@ def test_defaults(tmp_path):
     assert cfg.aws_region == "us-east-1"
     assert cfg.transcribe_concurrency == 5
     assert cfg.match_window_seconds == 120
+    assert cfg.session_gap_seconds == 300
+    assert cfg.session_gap == timedelta(seconds=300)
     assert cfg.utc_offset == timedelta(hours=-7)
     assert cfg.logs_dir == tmp_path.resolve() / "QRZ_Logs"
 
@@ -30,7 +32,7 @@ def test_missing_offset_names_setting(tmp_path):
 
 @pytest.mark.parametrize("key,value", [
     ("radio_utc_offset_hours", '"x"'), ("radio_utc_offset_hours", "99"),
-    ("match_window_seconds", "0"), ("transcribe_concurrency", "true"),
+    ("match_window_seconds", "0"), ("session_gap_seconds", "0"), ("transcribe_concurrency", "true"),
     ("aws_region", '""'), ("own_calls", '"N0CALL"'), ("logs_dir", "5"),
 ])
 def test_invalid_values_name_setting(key, value):
@@ -59,6 +61,6 @@ def test_round_trip(tmp_path):
         radio_utc_offset_hours=-6.5, own_calls=("N0CALL", "W1AW"), match_window_seconds=90,
         recordings_dir=Path("/a/v"), voicetx_dir=Path("/a/t"), logs_dir=Path("/a/l"),
         channel_list=Path("/a/c.csv"), aws_profile="p", aws_region="us-west-2",
-        transcribe_concurrency=3, qrz_keychain_service="svc",
+        transcribe_concurrency=3, qrz_keychain_service="svc", session_gap_seconds=45,
     )
     assert load_config(write(tmp_path, dump_config(cfg))) == cfg
