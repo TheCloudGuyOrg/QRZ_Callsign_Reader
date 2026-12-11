@@ -166,4 +166,4 @@ See `SPEC.md` and `.kiro/specs/callsign-reader/` for the full specification.
 
 ## License
 
-[TODO: choose a license]
+GNU General Public License v3.0. See [LICENSE](LICENSE).
