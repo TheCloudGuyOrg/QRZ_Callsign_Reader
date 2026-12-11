@@ -36,8 +36,8 @@ def test_fixtures_parse_and_skip_copy(fixtures_dir):
     assert b and all(r.direction == "unknown" for r in b)
 
 
-def test_real_logs_parse():
-    root = Path(__file__).resolve().parent.parent / "QRZ_Logs"
+def test_fixture_logs_parse():
+    root = Path(__file__).resolve().parent / "fixtures" / "QRZ_Logs"
     if not root.exists():
         return
     res = parse_logs(root)
