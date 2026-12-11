@@ -264,3 +264,4 @@ Sample data observed in the workspace:
 5. THE project `.gitignore` SHALL exclude the contents of `Recordings` and `QRZ_Logs`, `results`, `config.toml`, `history.db`, `.venv`, and files that hold secrets, while keeping the empty folders in place.
 6. THE test fixtures SHALL contain no latitude, longitude, or altitude values.
 7. THE README SHALL explain how to create an AWS account and credentials with permission to use Amazon Transcribe streaming, how to store the QRZ logbook key, how to place logs and recordings in the folders, and how to run the tool from Kiro or a terminal.
+8. THE README SHALL give setup, QRZ key storage, and run instructions for macOS, Linux, and Windows, and THE project SHALL provide a launcher script for each of these systems.

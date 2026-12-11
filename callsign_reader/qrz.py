@@ -53,7 +53,7 @@ def user_agent(callsign: str) -> str:
 
 
 def get_api_key(account: str, service: str = DEFAULT_SERVICE) -> str:
-    """Return the key from env ``QRZ_API_KEY``, else the macOS Keychain.
+    """Return the key from env ``QRZ_API_KEY``, else the system keyring.
 
     ``account`` is the operator callsign (first own call)."""
     key = os.environ.get(ENV_VAR, "").strip()
@@ -66,13 +66,14 @@ def get_api_key(account: str, service: str = DEFAULT_SERVICE) -> str:
         key = (keyring.get_password(service, account) or "").strip()
         if key:
             return key
-    except Exception as exc:  # keyring backend problems
-        keychain_note = f" (Keychain error: {type(exc).__name__})"
+    except Exception as exc:  # no keyring backend (headless Linux) or backend error
+        keychain_note = f" (keyring unavailable: {type(exc).__name__})"
     raise QrzKeyError(
-        f"QRZ API key not found. Looked in environment variable {ENV_VAR} and "
-        f"macOS Keychain service '{service}' account '{account}'{keychain_note}. "
-        f"Set {ENV_VAR} or add it with: security add-generic-password "
-        f"-s {service} -a {account} -w"
+        f"QRZ API key not found. Two ways to provide it: (1) set the "
+        f"environment variable {ENV_VAR}; (2) store it in the system keyring "
+        f"(macOS Keychain, Windows Credential Manager, or a Linux Secret "
+        f"Service) under service '{service}' and account '{account}'"
+        f"{keychain_note}. See the QRZ Key section of README.md."
     )
 
 

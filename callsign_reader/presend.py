@@ -44,7 +44,10 @@ def format_summary(summary: PreSendSummary) -> str:
 
 
 def _default_ask(prompt: str) -> str:
-    return input(prompt)
+    try:
+        return input(prompt)
+    except EOFError:  # end of input counts as "no"
+        return ""
 
 
 def confirm_send(

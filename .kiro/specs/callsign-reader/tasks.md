@@ -171,6 +171,10 @@ Python 3 command-line tool, built bottom-up: pure modules first (with property t
   - [x] 14.4 Final check: run the full test suite, run a dry run, and grep once more for personal data
     - _Requirements: 17.1, 17.2, 17.6_
 
+- [x] 15. Support Windows and Linux
+  - [x] 15.1 Review the code for platform assumptions (paths, file times, keyring backends, line endings, config path strings), fix any real problems, add a Windows launcher `run.bat` next to `run.sh`, and make the README give setup, QRZ key, and run instructions for macOS, Linux, and Windows
+    - _Requirements: 17.3, 17.7, 17.8_
+
 ## Notes
 
 - Integration tests (real Transcribe, real QRZ) run only when the user asks and always start in dry-run.
@@ -194,7 +198,8 @@ Python 3 command-line tool, built bottom-up: pure modules first (with property t
   { "id": 10, "tasks": ["13.2", "13.4"] },
   { "id": 11, "tasks": ["14.1"] },
   { "id": 12, "tasks": ["14.2", "14.3"] },
-  { "id": 13, "tasks": ["14.4"] }
+  { "id": 13, "tasks": ["14.4"] },
+  { "id": 14, "tasks": ["15.1"] }
 ]
 }
 ```

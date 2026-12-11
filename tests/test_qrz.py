@@ -80,6 +80,33 @@ def test_redact():
     assert qrz.redact("a SECRET b", ["SECRET", "", None]) == "a [REDACTED] b"
 
 
+def test_get_api_key_falls_back_to_env_when_keyring_raises(monkeypatch):
+    import keyring
+    from keyring.errors import NoKeyringError
+
+    def boom(service, account):
+        raise NoKeyringError("no backend")
+
+    monkeypatch.setattr(keyring, "get_password", boom)
+    monkeypatch.setenv("QRZ_API_KEY", KEY)
+    assert qrz.get_api_key("N0CALL") == KEY
+
+
+def test_get_api_key_no_backend_error_names_both_options(monkeypatch):
+    import keyring
+    from keyring.errors import NoKeyringError
+
+    def boom(service, account):
+        raise NoKeyringError("no backend")
+
+    monkeypatch.setattr(keyring, "get_password", boom)
+    monkeypatch.delenv("QRZ_API_KEY", raising=False)
+    with pytest.raises(qrz.QrzKeyError) as e:
+        qrz.get_api_key("N0CALL")
+    msg = str(e.value)
+    assert "QRZ_API_KEY" in msg and "keyring" in msg and "NoKeyringError" in msg
+
+
 def test_get_api_key_env_and_missing(monkeypatch):
     import keyring
 

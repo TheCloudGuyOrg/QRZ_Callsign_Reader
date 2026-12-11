@@ -585,6 +585,30 @@
         "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
         "timestamp": 1797019288423
       }
+    ],
+    "15.1 Review the code for platform assumptions (paths, file times, keyring backends, line endings, config path strings), fix any real problems, add a Windows launcher `run.bat` next to `run.sh`, and make the README give setup, QRZ key, and run instructions for macOS, Linux, and Windows": [
+      {
+        "executionId": "83353724-b523-4574-9274-1c4d87cbe311",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019472005
+      },
+      {
+        "executionId": "83353724-b523-4574-9274-1c4d87cbe311",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019488083
+      },
+      {
+        "executionId": "83353724-b523-4574-9274-1c4d87cbe311",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019742913
+      }
+    ],
+    "15. Support Windows and Linux": [
+      {
+        "executionId": "83353724-b523-4574-9274-1c4d87cbe311",
+        "chatSessionId": "sess_71f4ecbd-9750-48c9-af29-ef513044808d",
+        "timestamp": 1797019743095
+      }
     ]
   }
 }

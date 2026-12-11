@@ -1,6 +1,9 @@
 # Copy to config.toml and adjust. config.toml is ignored by git.
 # Relative paths resolve against the folder that holds this file.
 
+# On Windows write paths with forward slashes ("C:/radio/Recordings/Voice")
+# or in single quotes ('C:\radio\Recordings\Voice'). Backslashes inside
+# double quotes are escape characters and break the file.
 # Replace N0CALL with your own callsign. The first entry is your station call.
 own_calls = ["N0CALL"]
 radio_utc_offset_hours = -7      # required: radio clock is Mountain Standard Time

@@ -163,8 +163,12 @@ def test_is_inside_resolves_symlinks(tmp_path):
     outside = tmp_path / "secret.txt"
     outside.write_text("x")
     link = root / "link.wav"
-    link.symlink_to(outside)
-    assert not is_inside(link, [root])
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):  # Windows without symlink rights
+        link = None
+    if link is not None:
+        assert not is_inside(link, [root])
     assert not is_inside(root / ".." / "secret.txt", [root])
     assert not is_inside(root, [root])
     inner = root / "a.wav"
